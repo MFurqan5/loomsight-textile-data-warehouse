@@ -44,3 +44,12 @@ export interface ToastMessage {
   type: 'success' | 'error' | 'info';
   text: string;
 }
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  detail: string;
+  tone: 'emerald' | 'amber' | 'blue' | 'rose';
+  timestamp: string;
+  targetPage?: NavPage;
+}

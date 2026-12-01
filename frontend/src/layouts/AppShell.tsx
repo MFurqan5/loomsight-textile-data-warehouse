@@ -23,7 +23,7 @@ import {
   Layers,
   User,
 } from 'lucide-react';
-import type { GlobalFilters, NavPage } from '../types';
+import type { GlobalFilters, NavPage, NotificationItem } from '../types';
 import { CustomSelect } from '../components/CustomControls';
 
 const NAV_ITEMS: { id: NavPage; label: string; group: string; icon: React.ReactNode }[] = [
@@ -56,7 +56,9 @@ export const AppShell: React.FC<{
   onGlobalSearchChange: (q: string) => void;
   darkMode: boolean;
   onToggleDarkMode: () => void;
-  lowStockCount: number;
+  notifications: NotificationItem[];
+  onDismissNotification: (id: string) => void;
+  onMarkAllRead: () => void;
   lastEtlStatus: string;
   dbEngine: string;
   children: React.ReactNode;
@@ -69,7 +71,9 @@ export const AppShell: React.FC<{
   onGlobalSearchChange,
   darkMode,
   onToggleDarkMode,
-  lowStockCount,
+  notifications,
+  onDismissNotification,
+  onMarkAllRead,
   lastEtlStatus,
   dbEngine,
   children,
@@ -232,35 +236,65 @@ export const AppShell: React.FC<{
                   setProfileOpen(false);
                 }}
                 className="relative rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                title="Notifications"
               >
                 <Bell className="h-4 w-4" />
-                {lowStockCount > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500" />}
+                {notifications.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white tabular-nums">
+                    {notifications.length > 9 ? '9+' : notifications.length}
+                  </span>
+                )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-lg border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-                  <div className="mb-2 text-xs font-semibold text-slate-900 dark:text-white">Operational Alerts</div>
-                  <div className="space-y-2 text-xs">
-                    <button
-                      onClick={() => {
-                        onNavigate('inventory');
-                        setNotifOpen(false);
-                      }}
-                      className="w-full rounded-md border border-amber-200 bg-amber-50 p-2.5 text-left text-amber-900 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
-                    >
-                      <div className="font-semibold">{lowStockCount} Low-Stock SKUs</div>
-                      <div className="text-[11px] opacity-80">Below configured reorder threshold</div>
-                    </button>
-                    <button
-                      onClick={() => {
-                        onNavigate('etl');
-                        setNotifOpen(false);
-                      }}
-                      className="w-full rounded-md border border-emerald-200 bg-emerald-50 p-2.5 text-left text-emerald-900 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200"
-                    >
-                      <div className="font-semibold">ETL Pipeline: {lastEtlStatus}</div>
-                      <div className="text-[11px] opacity-80">Engine: {dbEngine.toUpperCase()}</div>
-                    </button>
+                <div className="absolute right-0 mt-2 w-80 rounded-lg border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Notifications ({notifications.length})
+                    </span>
+                    {notifications.length > 0 && (
+                      <button
+                        onClick={onMarkAllRead}
+                        className="text-[11px] font-medium text-teal-600 hover:text-teal-700 dark:text-teal-400"
+                      >
+                        Mark all as read
+                      </button>
+                    )}
                   </div>
+                  {notifications.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-slate-400">
+                      All caught up — no unread notifications.
+                    </div>
+                  ) : (
+                    <div className="max-h-72 space-y-2 overflow-y-auto text-xs">
+                      {notifications.map((n) => {
+                        const toneCls =
+                          n.tone === 'emerald'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
+                            : n.tone === 'amber'
+                            ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                            : n.tone === 'rose'
+                            ? 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200'
+                            : 'border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-200';
+                        return (
+                          <button
+                            key={n.id}
+                            onClick={() => {
+                              onDismissNotification(n.id);
+                              if (n.targetPage) onNavigate(n.targetPage);
+                              setNotifOpen(false);
+                            }}
+                            className={`w-full rounded-md border p-2.5 text-left transition-opacity hover:opacity-90 ${toneCls}`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold truncate">{n.title}</span>
+                              <span className="text-[10px] opacity-70 shrink-0 tabular-nums">{n.timestamp}</span>
+                            </div>
+                            <div className="mt-0.5 text-[11px] opacity-85 line-clamp-2">{n.detail}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

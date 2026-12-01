@@ -15,7 +15,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -193,8 +193,10 @@ def get_form_lookups(oltp: Session = Depends(get_oltp_db)):
 @router.get("/products")
 def list_products(
     page: int = Query(1, ge=1),
-    page_size: int = Query(15, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=500),
     search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
     oltp: Session = Depends(get_oltp_db),
 ):
     q = select(Product)
@@ -202,7 +204,19 @@ def list_products(
         like = f"%{search}%"
         q = q.where(or_(Product.sku.ilike(like), Product.product_name.ilike(like), Product.fabric_type.ilike(like), Product.category.ilike(like)))
     total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = oltp.scalars(q.order_by(desc(Product.product_id)).offset((page - 1) * page_size).limit(page_size)).all()
+    sort_map = {
+        "sku": Product.sku,
+        "product_name": Product.product_name,
+        "fabric_type": Product.fabric_type,
+        "category": Product.category,
+        "gsm": Product.gsm,
+        "unit_cost": Product.unit_cost,
+        "selling_price": Product.selling_price,
+        "reorder_level": Product.reorder_level,
+    }
+    col = sort_map.get(sort_by or "", Product.product_id)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.scalars(q.order_by(order_expr).offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "total": total,
         "page": page,
@@ -293,8 +307,10 @@ def delete_product(product_id: int, oltp: Session = Depends(get_oltp_db)):
 @router.get("/customers")
 def list_customers(
     page: int = Query(1, ge=1),
-    page_size: int = Query(15, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=500),
     search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
     oltp: Session = Depends(get_oltp_db),
 ):
     q = select(Customer)
@@ -302,7 +318,17 @@ def list_customers(
         like = f"%{search}%"
         q = q.where(or_(Customer.customer_code.ilike(like), Customer.customer_name.ilike(like), Customer.city.ilike(like), Customer.region.ilike(like)))
     total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = oltp.scalars(q.order_by(desc(Customer.customer_id)).offset((page - 1) * page_size).limit(page_size)).all()
+    sort_map = {
+        "customer_code": Customer.customer_code,
+        "customer_name": Customer.customer_name,
+        "customer_type": Customer.customer_type,
+        "city": Customer.city,
+        "region": Customer.region,
+        "country": Customer.country,
+    }
+    col = sort_map.get(sort_by or "", Customer.customer_id)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.scalars(q.order_by(order_expr).offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "total": total,
         "page": page,
@@ -377,8 +403,10 @@ def delete_customer(customer_id: int, oltp: Session = Depends(get_oltp_db)):
 @router.get("/suppliers")
 def list_suppliers(
     page: int = Query(1, ge=1),
-    page_size: int = Query(15, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=500),
     search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
     oltp: Session = Depends(get_oltp_db),
 ):
     q = select(Supplier)
@@ -386,7 +414,17 @@ def list_suppliers(
         like = f"%{search}%"
         q = q.where(or_(Supplier.supplier_code.ilike(like), Supplier.supplier_name.ilike(like), Supplier.raw_material_type.ilike(like), Supplier.region.ilike(like)))
     total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = oltp.scalars(q.order_by(desc(Supplier.supplier_id)).offset((page - 1) * page_size).limit(page_size)).all()
+    sort_map = {
+        "supplier_code": Supplier.supplier_code,
+        "supplier_name": Supplier.supplier_name,
+        "raw_material_type": Supplier.raw_material_type,
+        "region": Supplier.region,
+        "lead_time_days": Supplier.lead_time_days,
+        "rating": Supplier.rating,
+    }
+    col = sort_map.get(sort_by or "", Supplier.supplier_id)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.scalars(q.order_by(order_expr).offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "total": total,
         "page": page,
@@ -458,12 +496,33 @@ def delete_supplier(supplier_id: int, oltp: Session = Depends(get_oltp_db)):
 # ============================================================================
 
 @router.get("/factories")
-def list_factories(oltp: Session = Depends(get_oltp_db)):
-    rows = oltp.scalars(select(Factory).order_by(desc(Factory.factory_id))).all()
+def list_factories(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=500),
+    search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
+    oltp: Session = Depends(get_oltp_db),
+):
+    q = select(Factory)
+    if search:
+        like = f"%{search}%"
+        q = q.where(or_(Factory.factory_code.ilike(like), Factory.factory_name.ilike(like), Factory.city.ilike(like), Factory.location.ilike(like)))
+    total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
+    sort_map = {
+        "factory_code": Factory.factory_code,
+        "factory_name": Factory.factory_name,
+        "location": Factory.location,
+        "city": Factory.city,
+        "capacity_units_day": Factory.capacity_units_day,
+    }
+    col = sort_map.get(sort_by or "", Factory.factory_id)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.scalars(q.order_by(order_expr).offset((page - 1) * page_size).limit(page_size)).all()
     return {
-        "total": len(rows),
-        "page": 1,
-        "page_size": 100,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
         "items": [
             {
                 "id": r.factory_id,
@@ -528,8 +587,10 @@ def delete_factory(factory_id: int, oltp: Session = Depends(get_oltp_db)):
 @router.get("/sales")
 def list_sales_oltp(
     page: int = Query(1, ge=1),
-    page_size: int = Query(15, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=500),
     search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
     oltp: Session = Depends(get_oltp_db),
 ):
     q = (
@@ -543,7 +604,18 @@ def list_sales_oltp(
         like = f"%{search}%"
         q = q.where(or_(SalesOrder.order_number.ilike(like), Customer.customer_name.ilike(like), Product.product_name.ilike(like)))
     total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = oltp.execute(q.order_by(desc(SalesOrder.order_date), desc(SalesOrderItem.sales_item_id)).offset((page - 1) * page_size).limit(page_size)).all()
+    sort_map = {
+        "order_date": SalesOrder.order_date,
+        "order_number": SalesOrder.order_number,
+        "customer_name": Customer.customer_name,
+        "product_name": Product.product_name,
+        "quantity_sold": SalesOrderItem.quantity_sold,
+        "total_revenue": (SalesOrderItem.quantity_sold * SalesOrderItem.unit_price),
+        "status": SalesOrder.status,
+    }
+    col = sort_map.get(sort_by or "", SalesOrder.order_date)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.execute(q.order_by(order_expr, desc(SalesOrderItem.sales_item_id)).offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "total": total,
         "page": page,
@@ -650,8 +722,10 @@ def delete_sales_record(sales_item_id: int, oltp: Session = Depends(get_oltp_db)
 @router.get("/production")
 def list_production_oltp(
     page: int = Query(1, ge=1),
-    page_size: int = Query(15, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=500),
     search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
     oltp: Session = Depends(get_oltp_db),
 ):
     q = (
@@ -665,7 +739,18 @@ def list_production_oltp(
         like = f"%{search}%"
         q = q.where(or_(ProductionOrder.order_number.ilike(like), Product.product_name.ilike(like), Department.department_name.ilike(like)))
     total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = oltp.execute(q.order_by(desc(ProductionRecord.record_date), desc(ProductionRecord.production_record_id)).offset((page - 1) * page_size).limit(page_size)).all()
+    sort_map = {
+        "record_date": ProductionRecord.record_date,
+        "order_number": ProductionOrder.order_number,
+        "product_name": Product.product_name,
+        "department_name": Department.department_name,
+        "planned_quantity": ProductionOrder.planned_quantity,
+        "produced_quantity": ProductionRecord.produced_quantity,
+        "rejected_quantity": ProductionRecord.rejected_quantity,
+    }
+    col = sort_map.get(sort_by or "", ProductionRecord.record_date)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.execute(q.order_by(order_expr, desc(ProductionRecord.production_record_id)).offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "total": total,
         "page": page,
@@ -776,8 +861,10 @@ def delete_production_record(record_id: int, oltp: Session = Depends(get_oltp_db
 @router.get("/purchasing")
 def list_purchasing_oltp(
     page: int = Query(1, ge=1),
-    page_size: int = Query(15, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=500),
     search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
     oltp: Session = Depends(get_oltp_db),
 ):
     q = (
@@ -791,7 +878,18 @@ def list_purchasing_oltp(
         like = f"%{search}%"
         q = q.where(or_(PurchaseOrder.po_number.ilike(like), Supplier.supplier_name.ilike(like), Product.product_name.ilike(like)))
     total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = oltp.execute(q.order_by(desc(PurchaseOrder.order_date), desc(PurchaseOrderItem.purchase_item_id)).offset((page - 1) * page_size).limit(page_size)).all()
+    sort_map = {
+        "order_date": PurchaseOrder.order_date,
+        "po_number": PurchaseOrder.po_number,
+        "supplier_name": Supplier.supplier_name,
+        "raw_material_type": PurchaseOrderItem.raw_material_type,
+        "purchased_quantity": PurchaseOrderItem.purchased_quantity,
+        "total_cost": (PurchaseOrderItem.purchased_quantity * PurchaseOrderItem.unit_cost),
+        "status": PurchaseOrder.status,
+    }
+    col = sort_map.get(sort_by or "", PurchaseOrder.order_date)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.execute(q.order_by(order_expr, desc(PurchaseOrderItem.purchase_item_id)).offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "total": total,
         "page": page,
@@ -867,8 +965,10 @@ def delete_purchase_record(purchase_item_id: int, oltp: Session = Depends(get_ol
 @router.get("/inventory")
 def list_inventory_oltp(
     page: int = Query(1, ge=1),
-    page_size: int = Query(15, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=500),
     search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_dir: str = Query("desc"),
     oltp: Session = Depends(get_oltp_db),
 ):
     q = (
@@ -880,7 +980,18 @@ def list_inventory_oltp(
         like = f"%{search}%"
         q = q.where(or_(Product.sku.ilike(like), Product.product_name.ilike(like), Factory.factory_name.ilike(like)))
     total = oltp.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = oltp.execute(q.order_by(desc(Inventory.snapshot_date), desc(Inventory.inventory_id)).offset((page - 1) * page_size).limit(page_size)).all()
+    sort_map = {
+        "snapshot_date": Inventory.snapshot_date,
+        "sku": Product.sku,
+        "product_name": Product.product_name,
+        "factory_name": Factory.factory_name,
+        "available_quantity": Inventory.available_quantity,
+        "reserved_quantity": Inventory.reserved_quantity,
+        "reorder_level": Inventory.reorder_level,
+    }
+    col = sort_map.get(sort_by or "", Inventory.snapshot_date)
+    order_expr = asc(col) if sort_dir.lower() == "asc" else desc(col)
+    rows = oltp.execute(q.order_by(order_expr, desc(Inventory.inventory_id)).offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "total": total,
         "page": page,

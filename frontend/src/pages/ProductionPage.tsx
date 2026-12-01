@@ -65,7 +65,7 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Planned vs Actual Production Trend" subtitle="Monthly manufacturing output and efficiency %">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.monthly_trend?.length ? 'prd-m-ready' : 'prd-m-init'} width="100%" height="100%">
               <ComposedChart data={data?.monthly_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
@@ -73,9 +73,9 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
                 <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} unit="%" domain={[70, 115]} />
                 <Tooltip />
                 <Legend />
-                <Bar yAxisId="left" dataKey="planned" name="Planned" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                <Bar yAxisId="left" dataKey="produced" name="Produced" fill="#0D9488" radius={[4, 4, 0, 0]} />
-                <Line yAxisId="right" type="monotone" dataKey="efficiency" name="Efficiency %" stroke="#2563EB" strokeWidth={2.5} />
+                <Bar isAnimationActive animationDuration={850} yAxisId="left" dataKey="planned" name="Planned" fill="#94A3B8" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive animationDuration={950} yAxisId="left" dataKey="produced" name="Produced" fill="#0D9488" radius={[4, 4, 0, 0]} />
+                <Line isAnimationActive animationDuration={1100} yAxisId="right" type="monotone" dataKey="efficiency" name="Efficiency %" stroke="#2563EB" strokeWidth={2.5} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -83,13 +83,13 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
 
         <ChartCard title="Fabric Defect & Rejection Analysis" subtitle="Rejected units grouped by quality control defect class">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.by_defect?.length ? 'prd-d-ready' : 'prd-d-init'} width="100%" height="100%">
               <BarChart data={data?.by_defect || []} layout="vertical" margin={{ left: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11 }} />
                 <YAxis type="category" dataKey="defect_type" width={120} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="rejected" name="Rejected Units" fill="#E11D48" radius={[0, 4, 4, 0]} />
+                <Bar isAnimationActive animationDuration={900} dataKey="rejected" name="Rejected Units" fill="#E11D48" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -98,15 +98,15 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
 
       <ChartCard title="Factory & Department Output Comparison" subtitle="Units produced by factory location">
         <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer key={data?.by_factory?.length ? 'prd-f-ready' : 'prd-f-init'} width="100%" height="100%">
             <BarChart data={data?.by_factory || []}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="factory" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="planned" name="Planned" fill="#CBD5E1" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="produced" name="Produced" fill="#059669" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive animationDuration={850} dataKey="planned" name="Planned" fill="#CBD5E1" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive animationDuration={1000} dataKey="produced" name="Produced" fill="#059669" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

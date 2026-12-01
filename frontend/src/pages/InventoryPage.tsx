@@ -64,15 +64,15 @@ export const InventoryPage: React.FC<{ filters: GlobalFilters; globalSearch: str
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Stock by Fabric Type" subtitle="Available vs reserved units (never conflated with total stock)">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.by_fabric?.length ? 'inv-f-ready' : 'inv-f-init'} width="100%" height="100%">
               <BarChart data={data?.by_fabric || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="fabric_type" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="available" name="Available" fill="#0D9488" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="reserved" name="Reserved" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive animationDuration={900} dataKey="available" name="Available" fill="#0D9488" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive animationDuration={1050} dataKey="reserved" name="Reserved" fill="#F59E0B" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -80,15 +80,15 @@ export const InventoryPage: React.FC<{ filters: GlobalFilters; globalSearch: str
 
         <ChartCard title="Stock-In vs Stock-Out Trend" subtitle="Monthly inbound vs outbound inventory movement ledger">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.stock_movements_trend?.length ? 'inv-m-ready' : 'inv-m-init'} width="100%" height="100%">
               <BarChart data={data?.stock_movements_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="stock_in" name="Stock In" fill="#059669" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="stock_out" name="Stock Out" fill="#E11D48" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={900} dataKey="stock_in" name="Stock In" fill="#059669" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={1050} dataKey="stock_out" name="Stock Out" fill="#E11D48" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

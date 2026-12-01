@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { ArrowDownRight, ArrowUpRight, AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import type { ToastMessage } from '../types';
 
@@ -76,7 +77,10 @@ export const ChartCard: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ title, subtitle, badge, action, children, className = '' }) => (
-  <div
+  <motion.div
+    initial={{ opacity: 0, y: 12 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.35, ease: 'easeOut' }}
     className={`rounded-lg border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 ${className}`}
   >
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800/80">
@@ -94,7 +98,7 @@ export const ChartCard: React.FC<{
       {action}
     </div>
     <div className="p-4">{children}</div>
-  </div>
+  </motion.div>
 );
 
 export const StatusBadge: React.FC<{ label: string; tone?: 'emerald' | 'amber' | 'rose' | 'blue' | 'slate' }> = ({
@@ -135,7 +139,7 @@ export const Modal: React.FC<{
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="max-h-[78vh] overflow-y-auto p-5">{children}</div>
+        <div className="max-h-[82vh] overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );

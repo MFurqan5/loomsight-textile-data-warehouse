@@ -14,8 +14,18 @@ export const CustomSelect: React.FC<{
   onChange: (value: string) => void;
   searchable?: boolean;
   icon?: React.ReactNode;
+  direction?: 'down' | 'up';
   className?: string;
-}> = ({ value, options, placeholder = 'Select...', onChange, searchable = false, icon, className = '' }) => {
+}> = ({
+  value,
+  options,
+  placeholder = 'Select...',
+  onChange,
+  searchable = false,
+  icon,
+  direction = 'down',
+  className = '',
+}) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -62,7 +72,11 @@ export const CustomSelect: React.FC<{
       </button>
 
       {open && (
-        <div className="absolute left-0 z-50 mt-1.5 min-w-[200px] w-full rounded-lg border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div
+          className={`absolute left-0 z-50 min-w-[160px] w-full rounded-lg border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900 ${
+            direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          }`}
+        >
           {searchable && (
             <div className="relative mb-1 px-1 pt-1">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3 w-3 text-slate-400" />

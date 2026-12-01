@@ -65,15 +65,15 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <ChartCard title="Monthly Revenue & Profit" subtitle="Sales growth over time" className="lg:col-span-2">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.monthly_trend?.length ? 'sales-m-ready' : 'sales-m-init'} width="100%" height="100%">
               <AreaChart data={data?.monthly_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
                 <Legend />
-                <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#0D9488" fill="#0D9488" fillOpacity={0.18} strokeWidth={2} />
-                <Area type="monotone" dataKey="profit" name="Profit" stroke="#2563EB" fill="#2563EB" fillOpacity={0.14} strokeWidth={2} />
+                <Area isAnimationActive animationDuration={900} type="monotone" dataKey="revenue" name="Revenue" stroke="#0D9488" fill="#0D9488" fillOpacity={0.18} strokeWidth={2} />
+                <Area isAnimationActive animationDuration={1050} type="monotone" dataKey="profit" name="Profit" stroke="#2563EB" fill="#2563EB" fillOpacity={0.14} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -81,9 +81,9 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
 
         <ChartCard title="Sales by Fabric Category" subtitle="Revenue share across fabric lines">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.by_category?.length ? 'sales-c-ready' : 'sales-c-init'} width="100%" height="100%">
               <PieChart>
-                <Pie data={data?.by_category || []} dataKey="revenue" nameKey="category" cx="50%" cy="50%" innerRadius={52} outerRadius={84} paddingAngle={3}>
+                <Pie isAnimationActive animationDuration={900} data={data?.by_category || []} dataKey="revenue" nameKey="category" cx="50%" cy="50%" innerRadius={52} outerRadius={84} paddingAngle={3}>
                   {(data?.by_category || []).map((_: any, i: number) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
@@ -99,13 +99,13 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Top Customers by Revenue" subtitle="Highest-value export buyers, brands & chains">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.by_customer?.length ? 'sales-cu-ready' : 'sales-cu-init'} width="100%" height="100%">
               <BarChart data={(data?.by_customer || []).slice(0, 8)} layout="vertical" margin={{ left: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <YAxis type="category" dataKey="customer" width={145} tick={{ fontSize: 10 }} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="revenue" name="Revenue" fill="#2563EB" radius={[0, 4, 4, 0]} />
+                <Bar isAnimationActive animationDuration={900} dataKey="revenue" name="Revenue" fill="#2563EB" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -113,13 +113,13 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
 
         <ChartCard title="Revenue by Geographic Region" subtitle="Domestic vs export regional distribution">
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer key={data?.by_region?.length ? 'sales-r-ready' : 'sales-r-init'} width="100%" height="100%">
               <BarChart data={data?.by_region || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="region" tick={{ fontSize: 10 }} angle={-20} textAnchor="end" height={55} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="revenue" name="Revenue" fill="#059669" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive animationDuration={900} dataKey="revenue" name="Revenue" fill="#059669" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
