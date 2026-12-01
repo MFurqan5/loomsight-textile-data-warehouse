@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, Database, Download, Globe, History, Key, Link2, Play, Search, ShieldCheck, Table as TableIcon } from 'lucide-react';
+import { Clock, Database, Download, Globe, History, Key, Link2, Network, Play, Search, ShieldCheck, Table as TableIcon } from 'lucide-react';
 import { ChartCard, StatusBadge } from '../components/ui';
+import { StarSchemaDiagram } from '../components/StarSchemaDiagram';
 import { apiGet, apiPost, formatCurrency, formatNumber } from '../services/api';
 
 interface QueryHistoryEntry {
@@ -23,7 +24,7 @@ export const WarehousePage: React.FC<{ onToast: (type: 'success' | 'error' | 'in
   const [queryHistory, setQueryHistory] = useState<QueryHistoryEntry[]>([]);
   const [running, setRunning] = useState(false);
   const [tradeBenchmarks, setTradeBenchmarks] = useState<any>(null);
-  const [tab, setTab] = useState<'explorer' | 'sql' | 'trade'>('explorer');
+  const [tab, setTab] = useState<'explorer' | 'diagram' | 'sql' | 'trade'>('explorer');
 
   useEffect(() => {
     apiGet<any>('/warehouse/tables').then(setMeta);
@@ -94,9 +95,10 @@ export const WarehousePage: React.FC<{ onToast: (type: 'success' | 'error' | 'in
             {meta?.last_refreshed_at ? new Date(meta.last_refreshed_at).toLocaleString() : 'Never'}
           </p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'explorer', label: 'Schema Explorer', icon: <TableIcon className="h-3.5 w-3.5" /> },
+            { id: 'diagram', label: 'Visual Star Schema', icon: <Network className="h-3.5 w-3.5" /> },
             { id: 'sql', label: 'Analytical SQL Console', icon: <Play className="h-3.5 w-3.5" /> },
             { id: 'trade', label: 'UN Comtrade Benchmarks', icon: <Globe className="h-3.5 w-3.5" /> },
           ].map((t) => (
@@ -224,6 +226,16 @@ export const WarehousePage: React.FC<{ onToast: (type: 'success' | 'error' | 'in
             </ChartCard>
           </div>
         </div>
+      )}
+
+      {tab === 'diagram' && (
+        <StarSchemaDiagram
+          tables={meta?.tables || []}
+          onInspectTable={(tableName) => {
+            setSelectedTable(tableName);
+            setTab('explorer');
+          }}
+        />
       )}
 
       {tab === 'sql' && (

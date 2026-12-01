@@ -1,5 +1,6 @@
 import React from 'react';
-import { Calendar, Filter, RotateCcw } from 'lucide-react';
+import { Filter, RotateCcw } from 'lucide-react';
+import { CustomDatePicker, CustomSelect } from './CustomControls';
 import type { FilterOptions, GlobalFilters } from '../types';
 
 export const FilterBar: React.FC<{
@@ -19,7 +20,9 @@ export const FilterBar: React.FC<{
     filters.departmentId ||
     filters.productId ||
     filters.customerId ||
-    filters.supplierId;
+    filters.supplierId ||
+    filters.startDate !== '2025-12-01' ||
+    filters.endDate !== '2026-11-30';
 
   const resetAll = () =>
     onChange({
@@ -33,124 +36,108 @@ export const FilterBar: React.FC<{
       supplierId: '',
     });
 
-  const selectCls =
-    'rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
-
   return (
     <div className="no-print flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
           <Filter className="h-3.5 w-3.5 text-teal-600" />
-          Slicers
+          Filters
         </span>
 
         {showFields.includes('date') && (
-          <div className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 dark:border-slate-700 dark:bg-slate-800/80">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="date"
+          <div className="flex items-center gap-1.5">
+            <CustomDatePicker
+              label="From"
               value={filters.startDate}
-              onChange={(e) => onChange({ ...filters, startDate: e.target.value })}
-              className="bg-transparent text-xs text-slate-700 focus:outline-none dark:text-slate-200"
+              onChange={(d) => onChange({ ...filters, startDate: d })}
             />
-            <span className="text-[11px] text-slate-400">–</span>
-            <input
-              type="date"
+            <CustomDatePicker
+              label="To"
               value={filters.endDate}
-              onChange={(e) => onChange({ ...filters, endDate: e.target.value })}
-              className="bg-transparent text-xs text-slate-700 focus:outline-none dark:text-slate-200"
+              onChange={(d) => onChange({ ...filters, endDate: d })}
             />
           </div>
         )}
 
         {showFields.includes('factory') && (
-          <select
+          <CustomSelect
+            className="w-44"
             value={filters.factoryId}
-            onChange={(e) => onChange({ ...filters, factoryId: e.target.value })}
-            className={selectCls}
-          >
-            <option value="">All Factories</option>
-            {options?.factories.map((f) => (
-              <option key={f.factory_id} value={f.factory_id}>
-                {f.factory_name}
-              </option>
-            ))}
-          </select>
+            placeholder="All Factories"
+            options={[
+              { value: '', label: 'All Factories' },
+              ...(options?.factories || []).map((f) => ({ value: String(f.factory_id), label: f.factory_name })),
+            ]}
+            onChange={(v) => onChange({ ...filters, factoryId: v })}
+          />
         )}
 
         {showFields.includes('department') && (
-          <select
+          <CustomSelect
+            className="w-40"
             value={filters.departmentId}
-            onChange={(e) => onChange({ ...filters, departmentId: e.target.value })}
-            className={selectCls}
-          >
-            <option value="">All Departments</option>
-            {options?.departments.map((d) => (
-              <option key={d.department_id} value={d.department_id}>
-                {d.department_name}
-              </option>
-            ))}
-          </select>
+            placeholder="All Departments"
+            options={[
+              { value: '', label: 'All Departments' },
+              ...(options?.departments || []).map((d) => ({ value: String(d.department_id), label: d.department_name })),
+            ]}
+            onChange={(v) => onChange({ ...filters, departmentId: v })}
+          />
         )}
 
         {showFields.includes('category') && (
-          <select
+          <CustomSelect
+            className="w-40"
             value={filters.category}
-            onChange={(e) => onChange({ ...filters, category: e.target.value })}
-            className={selectCls}
-          >
-            <option value="">All Categories</option>
-            {options?.categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            placeholder="All Categories"
+            options={[
+              { value: '', label: 'All Categories' },
+              ...(options?.categories || []).map((c) => ({ value: c, label: c })),
+            ]}
+            onChange={(v) => onChange({ ...filters, category: v })}
+          />
         )}
 
         {showFields.includes('product') && (
-          <select
+          <CustomSelect
+            className="w-48"
+            searchable
             value={filters.productId}
-            onChange={(e) => onChange({ ...filters, productId: e.target.value })}
-            className={`${selectCls} max-w-[180px]`}
-          >
-            <option value="">All Products</option>
-            {options?.products?.map((p) => (
-              <option key={p.product_id} value={p.product_id}>
-                {p.product_name}
-              </option>
-            ))}
-          </select>
+            placeholder="All Products"
+            options={[
+              { value: '', label: 'All Products' },
+              ...(options?.products || []).map((p) => ({ value: String(p.product_id), label: p.product_name })),
+            ]}
+            onChange={(v) => onChange({ ...filters, productId: v })}
+          />
         )}
 
         {showFields.includes('customer') && (
-          <select
+          <CustomSelect
+            className="w-44"
+            searchable
             value={filters.customerId}
-            onChange={(e) => onChange({ ...filters, customerId: e.target.value })}
-            className={`${selectCls} max-w-[170px]`}
-          >
-            <option value="">All Customers</option>
-            {options?.customers?.map((c) => (
-              <option key={c.customer_id} value={c.customer_id}>
-                {c.customer_name}
-              </option>
-            ))}
-          </select>
+            placeholder="All Customers"
+            options={[
+              { value: '', label: 'All Customers' },
+              ...(options?.customers || []).map((c) => ({ value: String(c.customer_id), label: c.customer_name })),
+            ]}
+            onChange={(v) => onChange({ ...filters, customerId: v })}
+          />
         )}
 
         {showFields.includes('supplier') && (
-          <select
+          <CustomSelect
+            className="w-44"
+            searchable
             value={filters.supplierId}
-            onChange={(e) => onChange({ ...filters, supplierId: e.target.value })}
-            className={`${selectCls} max-w-[170px]`}
-          >
-            <option value="">All Suppliers</option>
-            {options?.suppliers?.map((s) => (
-              <option key={s.supplier_id} value={s.supplier_id}>
-                {s.supplier_name}
-              </option>
-            ))}
-          </select>
+            placeholder="All Suppliers"
+            options={[
+              { value: '', label: 'All Suppliers' },
+              ...(options?.suppliers || []).map((s) => ({ value: String(s.supplier_id), label: s.supplier_name })),
+            ]}
+            onChange={(v) => onChange({ ...filters, supplierId: v })}
+          />
         )}
       </div>
 

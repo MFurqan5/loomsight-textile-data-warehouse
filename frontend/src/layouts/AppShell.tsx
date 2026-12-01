@@ -24,6 +24,7 @@ import {
   User,
 } from 'lucide-react';
 import type { GlobalFilters, NavPage } from '../types';
+import { CustomSelect } from '../components/CustomControls';
 
 const NAV_ITEMS: { id: NavPage; label: string; group: string; icon: React.ReactNode }[] = [
   { id: 'overview', label: 'Executive Overview', group: 'Analytics', icon: <LayoutDashboard className="h-4 w-4" /> },
@@ -203,22 +204,17 @@ export const AppShell: React.FC<{
               />
             </div>
 
-            <div className="hidden sm:flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800">
-              <Calendar className="h-3.5 w-3.5 text-slate-400" />
-              <select
+            <div className="hidden sm:block w-36">
+              <CustomSelect
+                icon={<Calendar className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />}
                 value={`${filters.startDate}|${filters.endDate}`}
-                onChange={(e) => {
-                  const [startDate, endDate] = e.target.value.split('|');
+                placeholder="Custom Range"
+                options={PRESETS.map((p) => ({ value: `${p.start}|${p.end}`, label: p.label }))}
+                onChange={(val) => {
+                  const [startDate, endDate] = val.split('|');
                   onFiltersChange({ ...filters, startDate, endDate });
                 }}
-                className="bg-transparent text-xs font-medium text-slate-700 focus:outline-none dark:text-slate-200"
-              >
-                {PRESETS.map((p) => (
-                  <option key={p.label} value={`${p.start}|${p.end}`} className="dark:bg-slate-900">
-                    {p.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <button
