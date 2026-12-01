@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { DollarSign, Package, Search, ShoppingBag, TrendingUp } from 'lucide-react';
 import { ChartCard, KpiCard } from '../components/ui';
+import { AnimatedChartBox } from '../components/AnimatedChartBox';
 import { apiGet, formatCurrency, formatNumber } from '../services/api';
 import type { GlobalFilters } from '../types';
 
@@ -64,8 +65,8 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <ChartCard title="Monthly Revenue & Profit" subtitle="Sales growth over time" className="lg:col-span-2">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.monthly_trend?.length ? 'sales-m-ready' : 'sales-m-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.monthly_trend?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.monthly_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
@@ -76,12 +77,12 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
                 <Area isAnimationActive animationDuration={1050} type="monotone" dataKey="profit" name="Profit" stroke="#2563EB" fill="#2563EB" fillOpacity={0.14} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         <ChartCard title="Sales by Fabric Category" subtitle="Revenue share across fabric lines">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.by_category?.length ? 'sales-c-ready' : 'sales-c-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.by_category?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie isAnimationActive animationDuration={900} data={data?.by_category || []} dataKey="revenue" nameKey="category" cx="50%" cy="50%" innerRadius={52} outerRadius={84} paddingAngle={3}>
                   {(data?.by_category || []).map((_: any, i: number) => (
@@ -92,14 +93,14 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
                 <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Top Customers by Revenue" subtitle="Highest-value export buyers, brands & chains">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.by_customer?.length ? 'sales-cu-ready' : 'sales-cu-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.by_customer?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={(data?.by_customer || []).slice(0, 8)} layout="vertical" margin={{ left: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
@@ -108,12 +109,12 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
                 <Bar isAnimationActive animationDuration={900} dataKey="revenue" name="Revenue" fill="#2563EB" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         <ChartCard title="Revenue by Geographic Region" subtitle="Domestic vs export regional distribution">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.by_region?.length ? 'sales-r-ready' : 'sales-r-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.by_region?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.by_region || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="region" tick={{ fontSize: 10 }} angle={-20} textAnchor="end" height={55} />
@@ -122,7 +123,7 @@ export const SalesPage: React.FC<{ filters: GlobalFilters; globalSearch: string 
                 <Bar isAnimationActive animationDuration={900} dataKey="revenue" name="Revenue" fill="#059669" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
       </div>
 

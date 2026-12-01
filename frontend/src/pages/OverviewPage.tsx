@@ -27,6 +27,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { ChartCard, KpiCard, StatusBadge } from '../components/ui';
+import { AnimatedChartBox } from '../components/AnimatedChartBox';
 import { FilterBar } from '../components/FilterBar';
 import { apiGet, formatCurrency, formatNumber } from '../services/api';
 import type { FilterOptions, GlobalFilters } from '../types';
@@ -163,7 +164,7 @@ export const OverviewPage: React.FC<{
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 1. Production Trends – Line chart */}
         <ChartCard title="1. Production Trends" subtitle="Monthly planned vs actual produced output" badge="fact_production">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.production_trend?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trends?.production_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -171,17 +172,17 @@ export const OverviewPage: React.FC<{
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line type="monotone" dataKey="planned" name="Planned" stroke="#94A3B8" strokeWidth={2} strokeDasharray="4 4" dot={false} />
-                <Line type="monotone" dataKey="produced" name="Produced" stroke="#0D9488" strokeWidth={2.2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="rejected" name="Rejected" stroke="#E11D48" strokeWidth={1.8} dot={false} />
+                <Line isAnimationActive animationDuration={950} type="monotone" dataKey="planned" name="Planned" stroke="#94A3B8" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+                <Line isAnimationActive animationDuration={1050} type="monotone" dataKey="produced" name="Produced" stroke="#0D9488" strokeWidth={2.2} dot={{ r: 3 }} />
+                <Line isAnimationActive animationDuration={1150} type="monotone" dataKey="rejected" name="Rejected" stroke="#E11D48" strokeWidth={1.8} dot={false} />
               </LineChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         {/* 2. Monthly Sales Revenue – Area chart */}
         <ChartCard title="2. Monthly Sales Revenue" subtitle="Gross sales revenue trajectory from Star Schema" badge="fact_sales">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.revenue_trend?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trends?.revenue_trend || []}>
                 <defs>
@@ -195,18 +196,20 @@ export const OverviewPage: React.FC<{
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Area type="monotone" dataKey="revenue" name="Sales Revenue" stroke="#0D9488" strokeWidth={2.2} fill="url(#biRevGrad)" />
+                <Area isAnimationActive animationDuration={1000} type="monotone" dataKey="revenue" name="Sales Revenue" stroke="#0D9488" strokeWidth={2.2} fill="url(#biRevGrad)" />
               </AreaChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         {/* 3. Sales by Product Category – Donut chart */}
         <ChartCard title="3. Sales by Product Category" subtitle="Revenue contribution across fabric lines" badge="dim_product">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.sales_by_category?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
+                  isAnimationActive
+                  animationDuration={950}
                   data={trends?.sales_by_category || []}
                   dataKey="revenue"
                   nameKey="category"
@@ -224,12 +227,12 @@ export const OverviewPage: React.FC<{
                 <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         {/* 4. Inventory Distribution – Bar chart */}
         <ChartCard title="4. Inventory Distribution" subtitle="Available vs reserved stock by fabric type" badge="fact_inventory">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.inventory_distribution?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trends?.inventory_distribution || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -237,16 +240,16 @@ export const OverviewPage: React.FC<{
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="available" name="Available" fill="#1D4ED8" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="reserved" name="Reserved" fill="#D97706" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={900} dataKey="available" name="Available" fill="#1D4ED8" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={1050} dataKey="reserved" name="Reserved" fill="#D97706" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         {/* 5. Production by Factory – Bar chart */}
         <ChartCard title="5. Production by Factory" subtitle="Plant-level planned vs actual unit output" badge="dim_factory">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.production_by_factory?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trends?.production_by_factory || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -254,16 +257,16 @@ export const OverviewPage: React.FC<{
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="planned" name="Planned" fill="#CBD5E1" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="produced" name="Produced" fill="#0F766E" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={900} dataKey="planned" name="Planned" fill="#CBD5E1" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={1050} dataKey="produced" name="Produced" fill="#0F766E" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         {/* 6. Monthly Profit Analysis – Line chart */}
         <ChartCard title="6. Monthly Profit Analysis" subtitle="Net profit vs COGS trend over reporting period" badge="fact_sales">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.profit_trend?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trends?.profit_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -271,41 +274,41 @@ export const OverviewPage: React.FC<{
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line type="monotone" dataKey="profit" name="Net Profit" stroke="#059669" strokeWidth={2.2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="cost" name="Total Cost" stroke="#64748B" strokeWidth={1.8} dot={false} />
+                <Line isAnimationActive animationDuration={950} type="monotone" dataKey="profit" name="Net Profit" stroke="#059669" strokeWidth={2.2} dot={{ r: 3 }} />
+                <Line isAnimationActive animationDuration={1100} type="monotone" dataKey="cost" name="Total Cost" stroke="#64748B" strokeWidth={1.8} dot={false} />
               </LineChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         {/* 7. Top-Selling Products – Horizontal bar chart */}
         <ChartCard title="7. Top-Selling Products" subtitle="Highest revenue-generating textile SKUs" badge="fact_sales">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.top_products?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={(trends?.top_products || []).slice(0, 7)} layout="vertical" margin={{ left: 12 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <YAxis type="category" dataKey="product" width={145} tick={{ fontSize: 10 }} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="revenue" name="Revenue" fill="#0D9488" radius={[0, 3, 3, 0]} />
+                <Bar isAnimationActive animationDuration={950} dataKey="revenue" name="Revenue" fill="#0D9488" radius={[0, 3, 3, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         {/* 8. Purchasing Trends – Column chart */}
         <ChartCard title="8. Purchasing Trends" subtitle="Monthly raw-material procurement expenditure" badge="fact_purchase">
-          <div className="h-64">
+          <AnimatedChartBox hasData={Boolean(trends?.purchasing_trend?.length)} heightClass="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trends?.purchasing_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="expenditure" name="Purchase Cost" fill="#1D4ED8" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive animationDuration={950} dataKey="expenditure" name="Purchase Cost" fill="#1D4ED8" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
       </div>
 

@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { AlertTriangle, DollarSign, Factory, Gauge, Search } from 'lucide-react';
 import { ChartCard, KpiCard, StatusBadge } from '../components/ui';
+import { AnimatedChartBox } from '../components/AnimatedChartBox';
 import { apiGet, formatCurrency, formatNumber } from '../services/api';
 import type { GlobalFilters } from '../types';
 
@@ -64,8 +65,8 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Planned vs Actual Production Trend" subtitle="Monthly manufacturing output and efficiency %">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.monthly_trend?.length ? 'prd-m-ready' : 'prd-m-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.monthly_trend?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data?.monthly_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
@@ -78,12 +79,12 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
                 <Line isAnimationActive animationDuration={1100} yAxisId="right" type="monotone" dataKey="efficiency" name="Efficiency %" stroke="#2563EB" strokeWidth={2.5} />
               </ComposedChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         <ChartCard title="Fabric Defect & Rejection Analysis" subtitle="Rejected units grouped by quality control defect class">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.by_defect?.length ? 'prd-d-ready' : 'prd-d-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.by_defect?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.by_defect || []} layout="vertical" margin={{ left: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11 }} />
@@ -92,13 +93,13 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
                 <Bar isAnimationActive animationDuration={900} dataKey="rejected" name="Rejected Units" fill="#E11D48" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
       </div>
 
       <ChartCard title="Factory & Department Output Comparison" subtitle="Units produced by factory location">
-        <div className="h-64">
-          <ResponsiveContainer key={data?.by_factory?.length ? 'prd-f-ready' : 'prd-f-init'} width="100%" height="100%">
+        <AnimatedChartBox hasData={Boolean(data?.by_factory?.length)} heightClass="h-64">
+          <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data?.by_factory || []}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="factory" tick={{ fontSize: 11 }} />
@@ -109,7 +110,7 @@ export const ProductionPage: React.FC<{ filters: GlobalFilters; globalSearch: st
               <Bar isAnimationActive animationDuration={1000} dataKey="produced" name="Produced" fill="#059669" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </AnimatedChartBox>
       </ChartCard>
 
       <ChartCard

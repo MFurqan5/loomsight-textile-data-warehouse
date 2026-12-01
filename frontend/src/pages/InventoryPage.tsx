@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { AlertTriangle, Boxes, DollarSign, Lock, Search } from 'lucide-react';
 import { ChartCard, KpiCard, StatusBadge } from '../components/ui';
+import { AnimatedChartBox } from '../components/AnimatedChartBox';
 import { apiGet, formatCurrency, formatNumber } from '../services/api';
 import type { GlobalFilters } from '../types';
 
@@ -63,8 +64,8 @@ export const InventoryPage: React.FC<{ filters: GlobalFilters; globalSearch: str
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Stock by Fabric Type" subtitle="Available vs reserved units (never conflated with total stock)">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.by_fabric?.length ? 'inv-f-ready' : 'inv-f-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.by_fabric?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.by_fabric || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="fabric_type" tick={{ fontSize: 11 }} />
@@ -75,12 +76,12 @@ export const InventoryPage: React.FC<{ filters: GlobalFilters; globalSearch: str
                 <Bar isAnimationActive animationDuration={1050} dataKey="reserved" name="Reserved" fill="#F59E0B" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         <ChartCard title="Stock-In vs Stock-Out Trend" subtitle="Monthly inbound vs outbound inventory movement ledger">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.stock_movements_trend?.length ? 'inv-m-ready' : 'inv-m-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.stock_movements_trend?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.stock_movements_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
@@ -91,7 +92,7 @@ export const InventoryPage: React.FC<{ filters: GlobalFilters; globalSearch: str
                 <Bar isAnimationActive animationDuration={1050} dataKey="stock_out" name="Stock Out" fill="#E11D48" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
       </div>
 

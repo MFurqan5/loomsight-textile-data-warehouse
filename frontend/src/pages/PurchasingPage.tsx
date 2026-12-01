@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { Clock, DollarSign, Package, Search, ShoppingCart } from 'lucide-react';
 import { ChartCard, KpiCard, StatusBadge } from '../components/ui';
+import { AnimatedChartBox } from '../components/AnimatedChartBox';
 import { apiGet, formatCurrency, formatNumber } from '../services/api';
 import type { GlobalFilters } from '../types';
 
@@ -61,8 +62,8 @@ export const PurchasingPage: React.FC<{ filters: GlobalFilters; globalSearch: st
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title="Monthly Purchasing Expenditure" subtitle="Raw material procurement spend over time">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.monthly_trend?.length ? 'pur-m-ready' : 'pur-m-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.monthly_trend?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.monthly_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
@@ -71,12 +72,12 @@ export const PurchasingPage: React.FC<{ filters: GlobalFilters; globalSearch: st
                 <Area isAnimationActive animationDuration={900} type="monotone" dataKey="expenditure" name="Spend" stroke="#2563EB" fill="#2563EB" fillOpacity={0.18} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
 
         <ChartCard title="Spend by Raw Material Category" subtitle="Fiber, yarn, and textile dye distribution">
-          <div className="h-72">
-            <ResponsiveContainer key={data?.by_material?.length ? 'pur-mat-ready' : 'pur-mat-init'} width="100%" height="100%">
+          <AnimatedChartBox hasData={Boolean(data?.by_material?.length)} heightClass="h-72">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={(data?.by_material || []).slice(0, 8)} layout="vertical" margin={{ left: 15 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
@@ -85,7 +86,7 @@ export const PurchasingPage: React.FC<{ filters: GlobalFilters; globalSearch: st
                 <Bar isAnimationActive animationDuration={900} dataKey="expenditure" name="Spend" fill="#0D9488" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </AnimatedChartBox>
         </ChartCard>
       </div>
 
