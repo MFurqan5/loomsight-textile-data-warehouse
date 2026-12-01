@@ -6,6 +6,7 @@ import { ProductionPage } from './pages/ProductionPage';
 import { SalesPage } from './pages/SalesPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { PurchasingPage } from './pages/PurchasingPage';
+import { DataManagementPage } from './pages/DataManagementPage';
 import { WarehousePage } from './pages/WarehousePage';
 import { EtlPage } from './pages/EtlPage';
 import { SourcesPage } from './pages/SourcesPage';
@@ -23,10 +24,14 @@ export default function App() {
     category: '',
     factoryId: '',
     departmentId: '',
+    productId: '',
+    customerId: '',
+    supplierId: '',
   });
   const [filterOptions, setFilterOptions] = useState<FilterOptions | null>(null);
   const [lowStockCount, setLowStockCount] = useState(0);
   const [lastEtlStatus, setLastEtlStatus] = useState('READY');
+  const [dbEngine, setDbEngine] = useState('postgresql');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: 'success' | 'error' | 'info', text: string) => {
@@ -36,6 +41,9 @@ export default function App() {
   }, []);
 
   const refreshGlobalMeta = useCallback(() => {
+    apiGet<any>('/health')
+      .then((h) => setDbEngine(h?.dw_engine || 'postgresql'))
+      .catch(() => {});
     apiGet<FilterOptions>('/dashboard/filters').then(setFilterOptions).catch(() => {});
     apiGet<any>('/inventory/analytics')
       .then((res) => setLowStockCount(res?.kpis?.low_stock_count || 0))
@@ -66,6 +74,7 @@ export default function App() {
         onToggleDarkMode={() => setDarkMode((d) => !d)}
         lowStockCount={lowStockCount}
         lastEtlStatus={lastEtlStatus}
+        dbEngine={dbEngine}
       >
         {activePage === 'overview' && (
           <OverviewPage filters={filters} filterOptions={filterOptions} onFiltersChange={setFilters} />
@@ -74,6 +83,9 @@ export default function App() {
         {activePage === 'sales' && <SalesPage filters={filters} globalSearch={globalSearch} />}
         {activePage === 'inventory' && <InventoryPage filters={filters} globalSearch={globalSearch} />}
         {activePage === 'purchasing' && <PurchasingPage filters={filters} globalSearch={globalSearch} />}
+        {activePage === 'management' && (
+          <DataManagementPage onToast={addToast} onDataChanged={refreshGlobalMeta} />
+        )}
         {activePage === 'warehouse' && <WarehousePage onToast={addToast} />}
         {activePage === 'etl' && <EtlPage onToast={addToast} onEtlComplete={refreshGlobalMeta} />}
         {activePage === 'sources' && <SourcesPage onToast={addToast} />}

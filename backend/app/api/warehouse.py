@@ -49,14 +49,17 @@ def get_warehouse_tables(dw: Session = Depends(get_dw_db)):
         count = dw.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar() or 0
         cols = insp.get_columns(name)
         fks = insp.get_foreign_keys(name)
+        pk_info = insp.get_pk_constraint(name)
+        pks = pk_info.get("constrained_columns", []) if pk_info else []
         tables.append({
             "table_name": name,
             "table_type": kind,
             "description": desc_text,
             "record_count": int(count),
             "column_count": len(cols),
+            "primary_keys": pks,
             "columns": [
-                {"name": c["name"], "type": str(c["type"]), "nullable": bool(c.get("nullable", True))}
+                {"name": c["name"], "type": str(c["type"]), "nullable": bool(c.get("nullable", True)), "is_pk": c["name"] in pks}
                 for c in cols
             ],
             "foreign_keys": [
@@ -140,6 +143,8 @@ class SqlQueryRequest(BaseModel):
 
 @router.post("/query")
 def execute_readonly_query(payload: SqlQueryRequest, dw: Session = Depends(get_dw_db)):
+    import time
+    t0 = time.perf_counter()
     try:
         safe_sql = validate_readonly_sql(payload.sql)
     except ValueError as exc:
@@ -150,7 +155,8 @@ def execute_readonly_query(payload: SqlQueryRequest, dw: Session = Depends(get_d
         columns = list(result.keys())
         raw_rows = result.fetchmany(min(payload.limit, 200))
         rows = [{col: _serialize_val(val) for col, val in zip(columns, r)} for r in raw_rows]
-        return {"columns": columns, "row_count": len(rows), "rows": rows}
+        elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+        return {"columns": columns, "row_count": len(rows), "execution_time_ms": elapsed_ms, "rows": rows}
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"SQL execution error: {exc}")
 

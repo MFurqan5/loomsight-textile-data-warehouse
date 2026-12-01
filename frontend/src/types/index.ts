@@ -4,6 +4,7 @@ export type NavPage =
   | 'sales'
   | 'inventory'
   | 'purchasing'
+  | 'management'
   | 'warehouse'
   | 'etl'
   | 'sources'
@@ -16,6 +17,9 @@ export interface GlobalFilters {
   category: string;
   factoryId: string;
   departmentId: string;
+  productId: string;
+  customerId: string;
+  supplierId: string;
 }
 
 export interface FilterOptions {
@@ -23,11 +27,15 @@ export interface FilterOptions {
   fabric_types: string[];
   factories: { factory_id: number; factory_key: number; factory_name: string; location: string }[];
   departments: { department_id: number; department_key: number; department_name: string }[];
+  products: { product_id: number; product_name: string; category: string }[];
+  customers: { customer_id: number; customer_name: string; region: string }[];
+  suppliers: { supplier_id: number; supplier_name: string; region: string }[];
   date_bounds: { min_date: string; max_date: string };
 }
 
 export interface KpiMetric {
   value: number;
+  previous?: number;
   change_pct?: number;
 }
 

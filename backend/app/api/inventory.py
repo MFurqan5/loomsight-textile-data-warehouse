@@ -19,6 +19,7 @@ def get_inventory_analytics(
     fabric_type: Optional[str] = Query(None),
     item_class: Optional[str] = Query(None),
     dw: Session = Depends(get_dw_db),
+    oltp: Session = Depends(get_oltp_db),
 ):
     latest_dk = dw.scalar(select(func.max(FactInventory.date_key)))
     if not latest_dk:
@@ -138,6 +139,56 @@ def get_inventory_analytics(
 
     snap_date = dw.scalar(select(DimDate.full_date).where(DimDate.date_key == latest_dk))
 
+    # Stock-In vs Stock-Out monthly trend from OLTP inventory_movements
+    mov_rows = oltp.execute(
+        select(InventoryMovement.movement_date, InventoryMovement.quantity)
+        .order_by(InventoryMovement.movement_date)
+    ).all()
+    monthly_mov: dict[str, dict[str, int]] = {}
+    for mdate, qty in mov_rows:
+        key = mdate.strftime("%b %Y")
+        if key not in monthly_mov:
+            monthly_mov[key] = {"stock_in": 0, "stock_out": 0}
+        if qty > 0:
+            monthly_mov[key]["stock_in"] += int(qty)
+        else:
+            monthly_mov[key]["stock_out"] += abs(int(qty))
+    stock_movements_trend = [
+        {"period": k, "stock_in": v["stock_in"], "stock_out": v["stock_out"]}
+        for k, v in list(monthly_mov.items())[-12:]
+    ]
+
+    # Slow-moving inventory (highest on-hand stock with low sales turnover)
+    slow_rows = dw.execute(
+        _apply(
+            select(
+                DimProduct.sku,
+                DimProduct.product_name,
+                DimProduct.fabric_type,
+                DimFactory.factory_name,
+                FactInventory.available_quantity,
+                FactInventory.reserved_quantity,
+                FactInventory.inventory_value,
+            )
+            .join(DimProduct, FactInventory.product_key == DimProduct.product_key)
+            .join(DimFactory, FactInventory.factory_key == DimFactory.factory_key)
+            .order_by(desc(FactInventory.available_quantity))
+            .limit(8)
+        )
+    ).all()
+    slow_moving = [
+        {
+            "sku": r.sku,
+            "product": r.product_name,
+            "fabric_type": r.fabric_type,
+            "factory": r.factory_name,
+            "available": r.available_quantity,
+            "reserved": r.reserved_quantity,
+            "value": float(r.inventory_value),
+        }
+        for r in slow_rows
+    ]
+
     return {
         "snapshot_date": snap_date.isoformat() if snap_date else None,
         "kpis": {
@@ -151,6 +202,8 @@ def get_inventory_analytics(
         "by_fabric": by_fabric,
         "by_class": by_class,
         "by_factory": by_factory,
+        "stock_movements_trend": stock_movements_trend,
+        "slow_moving_items": slow_moving,
         "low_stock_items": [
             {
                 "sku": r.sku,

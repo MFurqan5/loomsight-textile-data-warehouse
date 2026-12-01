@@ -78,20 +78,53 @@ export const InventoryPage: React.FC<{ filters: GlobalFilters; globalSearch: str
           </div>
         </ChartCard>
 
-        <ChartCard title="Raw Materials vs Finished Goods" subtitle="Valuation & unit split by inventory class">
+        <ChartCard title="Stock-In vs Stock-Out Trend" subtitle="Monthly inbound vs outbound inventory movement ledger">
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.by_class || []}>
+              <BarChart data={data?.stock_movements_trend || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="item_class" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
-                <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="value" name="Inventory Value" fill="#2563EB" radius={[4, 4, 0, 0]} barSize={56} />
+                <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="stock_in" name="Stock In" fill="#059669" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="stock_out" name="Stock Out" fill="#E11D48" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </ChartCard>
       </div>
+
+      <ChartCard title="Slow-Moving / High-Holding Inventory" subtitle="Highest on-hand stock SKUs tying up working capital">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+              <tr>
+                <th className="py-2 pr-3">SKU</th>
+                <th className="py-2 pr-3">Product</th>
+                <th className="py-2 pr-3">Fabric</th>
+                <th className="py-2 pr-3">Factory</th>
+                <th className="py-2 pr-3 text-right">Available</th>
+                <th className="py-2 pr-3 text-right">Reserved</th>
+                <th className="py-2 text-right">Capital Tied</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+              {(data?.slow_moving_items || []).map((s: any, idx: number) => (
+                <tr key={idx}>
+                  <td className="py-2 pr-3 font-mono text-[11px]">{s.sku}</td>
+                  <td className="py-2 pr-3 font-medium">{s.product}</td>
+                  <td className="py-2 pr-3">{s.fabric_type}</td>
+                  <td className="py-2 pr-3 text-slate-500">{s.factory}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums font-semibold">{formatNumber(s.available)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{formatNumber(s.reserved)}</td>
+                  <td className="py-2 text-right tabular-nums font-semibold">{formatCurrency(s.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </ChartCard>
 
       <ChartCard
         title="Current Stock Status & Reorder Monitoring"

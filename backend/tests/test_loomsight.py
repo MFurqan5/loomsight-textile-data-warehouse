@@ -219,3 +219,60 @@ def test_10_csv_report_export(api_base: str):
     assert r.status_code == 200
     assert "text/csv" in r.headers.get("content-type", "")
     assert "order_number" in r.text
+
+
+def test_11_crud_and_excel_export(api_base: str):
+    # Create product
+    create_r = requests.post(
+        f"{api_base}/api/manage/products?sync_etl=false",
+        json={
+            "sku": "CRUD-TEST-777",
+            "product_name": "CRUD Test Denim 340GSM",
+            "fabric_type": "Denim",
+            "category": "Heavy Denim",
+            "item_class": "Finished Goods",
+            "color": "Indigo",
+            "gsm": 340,
+            "composition": "98% Cotton 2% Elastane",
+            "unit_cost": 7.25,
+            "selling_price": 13.5,
+            "reorder_level": 200,
+        },
+        timeout=5,
+    )
+    assert create_r.status_code == 201, create_r.text
+    pid = create_r.json()["id"]
+
+    # Update product
+    upd_r = requests.put(
+        f"{api_base}/api/manage/products/{pid}?sync_etl=false",
+        json={
+            "sku": "CRUD-TEST-777",
+            "product_name": "CRUD Test Denim Updated 350GSM",
+            "fabric_type": "Denim",
+            "category": "Heavy Denim",
+            "item_class": "Finished Goods",
+            "color": "Dark Indigo",
+            "gsm": 350,
+            "composition": "98% Cotton 2% Elastane",
+            "unit_cost": 7.5,
+            "selling_price": 14.0,
+            "reorder_level": 220,
+        },
+        timeout=5,
+    )
+    assert upd_r.status_code == 200, upd_r.text
+
+    # Export Excel (.xlsx)
+    xlsx_r = requests.get(f"{api_base}/api/manage/export/products?format=xlsx", timeout=5)
+    assert xlsx_r.status_code == 200
+    assert "spreadsheetml" in xlsx_r.headers.get("content-type", "")
+
+    rep_xlsx = requests.get(f"{api_base}/api/reports/sales?export=xlsx", timeout=5)
+    assert rep_xlsx.status_code == 200
+    assert "spreadsheetml" in rep_xlsx.headers.get("content-type", "")
+
+    # Delete product
+    del_r = requests.delete(f"{api_base}/api/manage/products/{pid}", timeout=5)
+    assert del_r.status_code == 200, del_r.text
+

@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import dashboard, etl, inventory, production, purchasing, reports, sales, sources, warehouse
+from app.api import dashboard, etl, inventory, management, production, purchasing, reports, sales, sources, warehouse
 from app.core.config import settings
 from app.core.database import DW_DIALECT, OLTP_DIALECT, DwBase, OltpBase, dw_engine, oltp_engine
 
@@ -34,6 +34,7 @@ app.include_router(etl.router, prefix="/api")
 app.include_router(warehouse.router, prefix="/api")
 app.include_router(sources.router, prefix="/api")
 app.include_router(reports.router, prefix="/api")
+app.include_router(management.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["System"])

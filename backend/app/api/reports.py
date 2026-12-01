@@ -28,7 +28,19 @@ from app.models.warehouse import (
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
-def _csv_response(filename: str, rows: list[dict[str, Any]]) -> StreamingResponse:
+def _export_response(filename_base: str, rows: list[dict[str, Any]], fmt: str) -> StreamingResponse:
+    if fmt == "xlsx":
+        import pandas as pd
+        df = pd.DataFrame(rows) if rows else pd.DataFrame([{"message": "No records found"}])
+        buf = io.BytesIO()
+        with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+            df.to_excel(writer, index=False, sheet_name="Report")
+        buf.seek(0)
+        return StreamingResponse(
+            buf,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename_base}.xlsx"'},
+        )
     buf = io.StringIO()
     if rows:
         writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
@@ -40,7 +52,7 @@ def _csv_response(filename: str, rows: list[dict[str, Any]]) -> StreamingRespons
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename_base}.csv"'},
     )
 
 
@@ -98,8 +110,8 @@ def report_sales(
         }
         for r in dw.execute(q).all()
     ]
-    if export == "csv":
-        return _csv_response("loomsight_sales_report.csv", rows)
+    if export in ("csv", "xlsx"):
+        return _export_response("loomsight_sales_report", rows, export)
     return {"report": "Sales Performance", "row_count": len(rows), "rows": rows}
 
 
@@ -159,8 +171,8 @@ def report_production(
         }
         for r in dw.execute(q).all()
     ]
-    if export == "csv":
-        return _csv_response("loomsight_production_report.csv", rows)
+    if export in ("csv", "xlsx"):
+        return _export_response("loomsight_production_report", rows, export)
     return {"report": "Production Performance", "row_count": len(rows), "rows": rows}
 
 
@@ -215,8 +227,8 @@ def report_inventory(
             }
             for r in dw.execute(q).all()
         ]
-    if export == "csv":
-        return _csv_response("loomsight_inventory_report.csv", rows)
+    if export in ("csv", "xlsx"):
+        return _export_response("loomsight_inventory_report", rows, export)
     return {"report": "Inventory Status", "row_count": len(rows), "rows": rows}
 
 
@@ -268,8 +280,8 @@ def report_purchasing(
         }
         for r in dw.execute(q).all()
     ]
-    if export == "csv":
-        return _csv_response("loomsight_purchasing_report.csv", rows)
+    if export in ("csv", "xlsx"):
+        return _export_response("loomsight_purchasing_report", rows, export)
     return {"report": "Purchasing Expenditure", "row_count": len(rows), "rows": rows}
 
 
@@ -316,6 +328,6 @@ def report_suppliers(
         }
         for r in dw.execute(q).all()
     ]
-    if export == "csv":
-        return _csv_response("loomsight_supplier_performance.csv", rows)
+    if export in ("csv", "xlsx"):
+        return _export_response("loomsight_supplier_performance", rows, export)
     return {"report": "Supplier Performance", "row_count": len(rows), "rows": rows}

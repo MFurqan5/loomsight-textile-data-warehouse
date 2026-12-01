@@ -5,28 +5,33 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  ComposedChart,
+  Cell,
   Legend,
   Line,
+  LineChart,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import {
-  AlertTriangle,
   Boxes,
   DollarSign,
   Factory,
   Gauge,
+  Receipt,
+  ShoppingBag,
   ShoppingCart,
-  Database,
-  Filter,
-  RotateCcw,
+  TrendingUp,
 } from 'lucide-react';
 import { ChartCard, KpiCard, StatusBadge } from '../components/ui';
+import { FilterBar } from '../components/FilterBar';
 import { apiGet, formatCurrency, formatNumber } from '../services/api';
 import type { FilterOptions, GlobalFilters } from '../types';
+
+const PALETTE = ['#0D9488', '#1D4ED8', '#0F766E', '#4F46E5', '#D97706', '#64748B'];
 
 export const OverviewPage: React.FC<{
   filters: GlobalFilters;
@@ -47,6 +52,9 @@ export const OverviewPage: React.FC<{
       category: filters.category || undefined,
       factory_id: filters.factoryId || undefined,
       department_id: filters.departmentId || undefined,
+      product_id: filters.productId || undefined,
+      customer_id: filters.customerId || undefined,
+      supplier_id: filters.supplierId || undefined,
     };
     Promise.all([
       apiGet<any>('/dashboard/overview', params),
@@ -66,268 +74,247 @@ export const OverviewPage: React.FC<{
   const k = overview?.kpis;
 
   return (
-    <div className="space-y-6">
-      {/* Filter Bar + Data Lineage Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <Filter className="h-3.5 w-3.5 text-teal-600" />
-            Dimensions:
-          </span>
-          <input
-            type="date"
-            value={filters.startDate}
-            onChange={(e) => onFiltersChange({ ...filters, startDate: e.target.value })}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-          />
-          <span className="text-xs text-slate-400">to</span>
-          <input
-            type="date"
-            value={filters.endDate}
-            onChange={(e) => onFiltersChange({ ...filters, endDate: e.target.value })}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-          />
-          <select
-            value={filters.category}
-            onChange={(e) => onFiltersChange({ ...filters, category: e.target.value })}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-          >
-            <option value="">All Categories</option>
-            {filterOptions?.categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-          <select
-            value={filters.factoryId}
-            onChange={(e) => onFiltersChange({ ...filters, factoryId: e.target.value })}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-          >
-            <option value="">All Factories</option>
-            {filterOptions?.factories.map((f) => (
-              <option key={f.factory_id} value={f.factory_id}>{f.factory_name}</option>
-            ))}
-          </select>
-          <select
-            value={filters.departmentId}
-            onChange={(e) => onFiltersChange({ ...filters, departmentId: e.target.value })}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-          >
-            <option value="">All Departments</option>
-            {filterOptions?.departments.map((d) => (
-              <option key={d.department_id} value={d.department_id}>{d.department_name}</option>
-            ))}
-          </select>
-          {(filters.category || filters.factoryId || filters.departmentId) && (
-            <button
-              onClick={() => onFiltersChange({ ...filters, category: '', factoryId: '', departmentId: '' })}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-teal-600 hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-950/50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Reset
-            </button>
-          )}
-        </div>
-        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-          <Database className="h-3.5 w-3.5 text-teal-600" />
-          <span>Lineage: UCI Garment Ops + UN Comtrade + LoomSight Demo ERP</span>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <FilterBar
+        filters={filters}
+        options={filterOptions}
+        onChange={onFiltersChange}
+        showFields={['date', 'factory', 'department', 'category', 'product']}
+      />
 
-      {/* 6 Executive KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        <KpiCard
-          loading={loading}
-          title="Total Revenue"
-          value={k ? formatCurrency(k.total_revenue.value) : '$0'}
-          changePct={k?.total_revenue.change_pct}
-          icon={<DollarSign className="h-4 w-4" />}
-          accent="teal"
-        />
+      {/* 8 Executive KPI Cards (4x2 Enterprise Grid) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           loading={loading}
           title="Total Production"
           value={k ? `${formatNumber(k.total_production.value)} u` : '0'}
           changePct={k?.total_production.change_pct}
+          subtitle={k ? `Prior: ${formatNumber(k.total_production.previous || 0)} u` : ''}
           icon={<Factory className="h-4 w-4" />}
-          accent="blue"
+          accent="navy"
         />
         <KpiCard
           loading={loading}
-          title="Prod. Efficiency"
-          value={k ? `${k.production_efficiency.value.toFixed(1)}%` : '0%'}
-          changePct={k?.production_efficiency.change_pct}
-          icon={<Gauge className="h-4 w-4" />}
-          accent="emerald"
+          title="Total Sales Revenue"
+          value={k ? formatCurrency(k.total_revenue.value) : '$0'}
+          changePct={k?.total_revenue.change_pct}
+          subtitle={k ? `Prior: ${formatCurrency(k.total_revenue.previous || 0)}` : ''}
+          icon={<DollarSign className="h-4 w-4" />}
+          accent="teal"
+        />
+        <KpiCard
+          loading={loading}
+          title="Total Orders"
+          value={k ? formatNumber(k.total_orders.value) : '0'}
+          changePct={k?.total_orders.change_pct}
+          subtitle={k ? `Prior: ${formatNumber(k.total_orders.previous || 0)}` : ''}
+          icon={<ShoppingBag className="h-4 w-4" />}
+          accent="blue"
         />
         <KpiCard
           loading={loading}
           title="Inventory Value"
           value={k ? formatCurrency(k.inventory_value.value) : '$0'}
           changePct={k?.inventory_value.change_pct}
+          subtitle="Latest warehouse snapshot"
           icon={<Boxes className="h-4 w-4" />}
           accent="indigo"
         />
         <KpiCard
           loading={loading}
-          title="Purchase Cost"
+          title="Total Purchasing Cost"
           value={k ? formatCurrency(k.total_purchase_cost.value) : '$0'}
           changePct={k?.total_purchase_cost.change_pct}
           invertTrend
+          subtitle={k ? `Prior: ${formatCurrency(k.total_purchase_cost.previous || 0)}` : ''}
           icon={<ShoppingCart className="h-4 w-4" />}
           accent="amber"
         />
         <KpiCard
           loading={loading}
-          title="Rejection Rate"
-          value={k ? `${k.rejection_rate.value.toFixed(2)}%` : '0%'}
-          changePct={k?.rejection_rate.change_pct}
-          invertTrend
-          icon={<AlertTriangle className="h-4 w-4" />}
-          accent="rose"
+          title="Net Profit"
+          value={k ? formatCurrency(k.net_profit.value) : '$0'}
+          changePct={k?.net_profit.change_pct}
+          subtitle={k ? `Prior: ${formatCurrency(k.net_profit.previous || 0)}` : ''}
+          icon={<TrendingUp className="h-4 w-4" />}
+          accent="emerald"
+        />
+        <KpiCard
+          loading={loading}
+          title="Production Efficiency"
+          value={k ? `${k.production_efficiency.value.toFixed(1)}%` : '0%'}
+          changePct={k?.production_efficiency.change_pct}
+          subtitle={k ? `Rejection rate: ${k.rejection_rate.value.toFixed(2)}%` : ''}
+          icon={<Gauge className="h-4 w-4" />}
+          accent="teal"
+        />
+        <KpiCard
+          loading={loading}
+          title="Average Order Value"
+          value={k ? formatCurrency(k.average_order_value.value) : '$0'}
+          changePct={k?.average_order_value.change_pct}
+          subtitle={k ? `Prior: ${formatCurrency(k.average_order_value.previous || 0)}` : ''}
+          icon={<Receipt className="h-4 w-4" />}
+          accent="blue"
         />
       </div>
 
-      {/* Charts Row 1 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ChartCard
-          title="Revenue & Profit Trend"
-          subtitle="Monthly sales revenue vs gross profit from fact_sales"
-          badge="fact_sales"
-        >
-          <div className="h-72">
+      {/* 8 Interactive Charts (4 Rows x 2 Columns) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* 1. Production Trends – Line chart */}
+        <ChartCard title="1. Production Trends" subtitle="Monthly planned vs actual produced output" badge="fact_production">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={trends?.production_trend || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Line type="monotone" dataKey="planned" name="Planned" stroke="#94A3B8" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+                <Line type="monotone" dataKey="produced" name="Produced" stroke="#0D9488" strokeWidth={2.2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="rejected" name="Rejected" stroke="#E11D48" strokeWidth={1.8} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </ChartCard>
+
+        {/* 2. Monthly Sales Revenue – Area chart */}
+        <ChartCard title="2. Monthly Sales Revenue" subtitle="Gross sales revenue trajectory from Star Schema" badge="fact_sales">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trends?.revenue_trend || []}>
                 <defs>
-                  <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0D9488" stopOpacity={0.28} />
+                  <linearGradient id="biRevGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0D9488" stopOpacity={0.22} />
                     <stop offset="95%" stopColor="#0D9488" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="profGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="period" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Legend />
-                <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#0D9488" strokeWidth={2} fill="url(#revGrad)" />
-                <Area type="monotone" dataKey="profit" name="Profit" stroke="#2563EB" strokeWidth={2} fill="url(#profGrad)" />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Area type="monotone" dataKey="revenue" name="Sales Revenue" stroke="#0D9488" strokeWidth={2.2} fill="url(#biRevGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </ChartCard>
 
-        <ChartCard
-          title="Production Overview by Department"
-          subtitle="Produced vs rejected output across manufacturing units"
-          badge="fact_production"
-        >
-          <div className="h-72">
+        {/* 3. Sales by Product Category – Donut chart */}
+        <ChartCard title="3. Sales by Product Category" subtitle="Revenue contribution across fabric lines" badge="dim_product">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={trends?.production_by_department || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="department" tick={{ fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="produced" name="Produced" fill="#0D9488" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="rejected" name="Rejected" fill="#F43F5E" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
-      </div>
-
-      {/* Charts Row 2 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ChartCard
-          title="Production Efficiency & Rejection Rate"
-          subtitle="Monthly planned vs actual efficiency (%) and defect rate (%)"
-          badge="OLAP KPI"
-        >
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={trends?.efficiency_trend || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="period" tick={{ fontSize: 11 }} />
-                <YAxis yAxisId="left" tick={{ fontSize: 11 }} domain={[60, 115]} unit="%" />
-                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} domain={[0, 10]} unit="%" />
-                <Tooltip />
-                <Legend />
-                <Bar yAxisId="left" dataKey="efficiency" name="Efficiency %" fill="#059669" radius={[4, 4, 0, 0]} barSize={22} />
-                <Line yAxisId="right" type="monotone" dataKey="rejection_rate" name="Rejection Rate %" stroke="#E11D48" strokeWidth={2.5} dot={{ r: 3 }} />
-              </ComposedChart>
+              <PieChart>
+                <Pie
+                  data={trends?.sales_by_category || []}
+                  dataKey="revenue"
+                  nameKey="category"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={54}
+                  outerRadius={84}
+                  paddingAngle={2}
+                >
+                  {(trends?.sales_by_category || []).map((_: any, i: number) => (
+                    <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: number) => formatCurrency(v)} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+              </PieChart>
             </ResponsiveContainer>
           </div>
         </ChartCard>
 
-        <ChartCard
-          title="Inventory Distribution by Fabric Type"
-          subtitle="Available stock vs reserved stock (latest periodic snapshot)"
-          badge="fact_inventory"
-        >
-          <div className="h-72">
+        {/* 4. Inventory Distribution – Bar chart */}
+        <ChartCard title="4. Inventory Distribution" subtitle="Available vs reserved stock by fabric type" badge="fact_inventory">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trends?.inventory_distribution || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="fabric_type" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Legend />
-                <Bar dataKey="available" name="Available Stock" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="reserved" name="Reserved Stock" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="available" name="Available" fill="#1D4ED8" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="reserved" name="Reserved" fill="#D97706" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </ChartCard>
-      </div>
 
-      {/* Charts Row 3 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ChartCard
-          title="Top-Selling Textile Products"
-          subtitle="Highest revenue-generating fabric SKUs"
-          badge="dim_product"
-        >
-          <div className="h-72">
+        {/* 5. Production by Factory – Bar chart */}
+        <ChartCard title="5. Production by Factory" subtitle="Plant-level planned vs actual unit output" badge="dim_factory">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={(trends?.top_products || []).slice(0, 6)} layout="vertical" margin={{ left: 20 }}>
+              <BarChart data={trends?.production_by_factory || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="factory" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="planned" name="Planned" fill="#CBD5E1" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="produced" name="Produced" fill="#0F766E" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </ChartCard>
+
+        {/* 6. Monthly Profit Analysis – Line chart */}
+        <ChartCard title="6. Monthly Profit Analysis" subtitle="Net profit vs COGS trend over reporting period" badge="fact_sales">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={trends?.profit_trend || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
+                <Tooltip formatter={(v: number) => formatCurrency(v)} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Line type="monotone" dataKey="profit" name="Net Profit" stroke="#059669" strokeWidth={2.2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="cost" name="Total Cost" stroke="#64748B" strokeWidth={1.8} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </ChartCard>
+
+        {/* 7. Top-Selling Products – Horizontal bar chart */}
+        <ChartCard title="7. Top-Selling Products" subtitle="Highest revenue-generating textile SKUs" badge="fact_sales">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={(trends?.top_products || []).slice(0, 7)} layout="vertical" margin={{ left: 12 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <YAxis type="category" dataKey="product" width={145} tick={{ fontSize: 10 }} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="revenue" name="Revenue" fill="#0D9488" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="revenue" name="Revenue" fill="#0D9488" radius={[0, 3, 3, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </ChartCard>
 
-        <ChartCard
-          title="Purchasing Expenditure by Supplier"
-          subtitle="Top raw material & chemical suppliers by spend"
-          badge="fact_purchase"
-        >
-          <div className="h-72">
+        {/* 8. Purchasing Trends – Column chart */}
+        <ChartCard title="8. Purchasing Trends" subtitle="Monthly raw-material procurement expenditure" badge="fact_purchase">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={(trends?.purchasing_by_supplier || []).slice(0, 6)} layout="vertical" margin={{ left: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
-                <YAxis type="category" dataKey="supplier" width={145} tick={{ fontSize: 10 }} />
+              <BarChart data={trends?.purchasing_trend || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="expenditure" name="Expenditure" fill="#2563EB" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="expenditure" name="Purchase Cost" fill="#1D4ED8" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </ChartCard>
       </div>
 
-      {/* Recent Activity Panel */}
+      {/* Recent Activity Ledger */}
       <ChartCard
-        title="Recent Operational & Warehouse Activity"
-        subtitle="Live feed from Star Schema facts, OLTP inventory ledger, and ETL audit log"
+        title="Recent Warehouse & Operational Activity"
+        subtitle={overview?.data_lineage?.coverage_note}
         action={
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {[
               { id: 'production', label: 'Production' },
               { id: 'sales', label: 'Sales' },
@@ -337,9 +324,9 @@ export const OverviewPage: React.FC<{
               <button
                 key={t.id}
                 onClick={() => setActivityTab(t.id as any)}
-                className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   activityTab === t.id
-                    ? 'bg-teal-600 text-white'
+                    ? 'bg-slate-900 text-white dark:bg-teal-600'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
@@ -351,43 +338,43 @@ export const OverviewPage: React.FC<{
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+            <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 dark:border-slate-800">
               {activityTab === 'production' && (
                 <tr>
-                  <th className="py-2.5 pr-4">Date</th>
-                  <th className="py-2.5 pr-4">Department</th>
-                  <th className="py-2.5 pr-4">Product</th>
-                  <th className="py-2.5 pr-4 text-right">Produced</th>
-                  <th className="py-2.5 pr-4 text-right">Rejected</th>
-                  <th className="py-2.5">Source</th>
+                  <th className="py-2 pr-4">Date</th>
+                  <th className="py-2 pr-4">Department</th>
+                  <th className="py-2 pr-4">Product</th>
+                  <th className="py-2 pr-4 text-right">Produced</th>
+                  <th className="py-2 pr-4 text-right">Rejected</th>
+                  <th className="py-2">Lineage</th>
                 </tr>
               )}
               {activityTab === 'sales' && (
                 <tr>
-                  <th className="py-2.5 pr-4">Date</th>
-                  <th className="py-2.5 pr-4">Order #</th>
-                  <th className="py-2.5 pr-4">Customer</th>
-                  <th className="py-2.5 pr-4">Product</th>
-                  <th className="py-2.5 text-right">Revenue</th>
+                  <th className="py-2 pr-4">Date</th>
+                  <th className="py-2 pr-4">Order #</th>
+                  <th className="py-2 pr-4">Customer</th>
+                  <th className="py-2 pr-4">Product</th>
+                  <th className="py-2 text-right">Revenue</th>
                 </tr>
               )}
               {activityTab === 'inventory_movements' && (
                 <tr>
-                  <th className="py-2.5 pr-4">Date</th>
-                  <th className="py-2.5 pr-4">Reference</th>
-                  <th className="py-2.5 pr-4">Product</th>
-                  <th className="py-2.5 pr-4">Movement Type</th>
-                  <th className="py-2.5 text-right">Quantity</th>
+                  <th className="py-2 pr-4">Date</th>
+                  <th className="py-2 pr-4">Ref</th>
+                  <th className="py-2 pr-4">Product</th>
+                  <th className="py-2 pr-4">Type</th>
+                  <th className="py-2 text-right">Qty</th>
                 </tr>
               )}
               {activityTab === 'etl_runs' && (
                 <tr>
-                  <th className="py-2.5 pr-4">Run ID</th>
-                  <th className="py-2.5 pr-4">Mode</th>
-                  <th className="py-2.5 pr-4">Status</th>
-                  <th className="py-2.5 pr-4 text-right">Loaded</th>
-                  <th className="py-2.5 pr-4 text-right">Rejected</th>
-                  <th className="py-2.5 text-right">Duration</th>
+                  <th className="py-2 pr-4">Run</th>
+                  <th className="py-2 pr-4">Mode</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2 pr-4 text-right">Loaded</th>
+                  <th className="py-2 pr-4 text-right">Rejected</th>
+                  <th className="py-2 text-right">Duration</th>
                 </tr>
               )}
             </thead>
@@ -395,15 +382,15 @@ export const OverviewPage: React.FC<{
               {activityTab === 'production' &&
                 (overview?.recent_activity?.production || []).map((r: any, idx: number) => (
                   <tr key={idx}>
-                    <td className="py-2.5 pr-4 tabular-nums">{r.date}</td>
-                    <td className="py-2.5 pr-4 font-medium">{r.department}</td>
-                    <td className="py-2.5 pr-4">{r.product}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">{formatNumber(r.produced)}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums text-rose-600">{formatNumber(r.rejected)}</td>
-                    <td className="py-2.5">
+                    <td className="py-2 pr-4 tabular-nums">{r.date}</td>
+                    <td className="py-2 pr-4 font-medium">{r.department}</td>
+                    <td className="py-2 pr-4">{r.product}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(r.produced)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums text-rose-600">{formatNumber(r.rejected)}</td>
+                    <td className="py-2">
                       <StatusBadge
-                        label={r.data_source === 'UCI_GARMENT_OPERATIONS' ? 'UCI Public' : 'Demo ERP'}
-                        tone={r.data_source === 'UCI_GARMENT_OPERATIONS' ? 'emerald' : 'slate'}
+                        label={r.data_source === 'UCI_GARMENT_OPERATIONS' ? 'UCI Public' : r.data_source === 'USER_ENTRY' ? 'User Entry' : 'Demo ERP'}
+                        tone={r.data_source === 'UCI_GARMENT_OPERATIONS' ? 'emerald' : r.data_source === 'USER_ENTRY' ? 'blue' : 'slate'}
                       />
                     </td>
                   </tr>
@@ -411,23 +398,23 @@ export const OverviewPage: React.FC<{
               {activityTab === 'sales' &&
                 (overview?.recent_activity?.sales || []).map((r: any, idx: number) => (
                   <tr key={idx}>
-                    <td className="py-2.5 pr-4 tabular-nums">{r.date}</td>
-                    <td className="py-2.5 pr-4 font-mono text-[11px]">{r.order_number}</td>
-                    <td className="py-2.5 pr-4 font-medium">{r.customer}</td>
-                    <td className="py-2.5 pr-4">{r.product}</td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">{formatCurrency(r.revenue)}</td>
+                    <td className="py-2 pr-4 tabular-nums">{r.date}</td>
+                    <td className="py-2 pr-4 font-mono text-[11px]">{r.order_number}</td>
+                    <td className="py-2 pr-4 font-medium">{r.customer}</td>
+                    <td className="py-2 pr-4">{r.product}</td>
+                    <td className="py-2 text-right font-semibold tabular-nums">{formatCurrency(r.revenue)}</td>
                   </tr>
                 ))}
               {activityTab === 'inventory_movements' &&
                 (overview?.recent_activity?.inventory_movements || []).map((r: any, idx: number) => (
                   <tr key={idx}>
-                    <td className="py-2.5 pr-4 tabular-nums">{r.date}</td>
-                    <td className="py-2.5 pr-4 font-mono text-[11px]">{r.reference_code}</td>
-                    <td className="py-2.5 pr-4">{r.product}</td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2 pr-4 tabular-nums">{r.date}</td>
+                    <td className="py-2 pr-4 font-mono text-[11px]">{r.reference_code}</td>
+                    <td className="py-2 pr-4">{r.product}</td>
+                    <td className="py-2 pr-4">
                       <StatusBadge label={r.movement_type} tone={r.quantity > 0 ? 'emerald' : 'amber'} />
                     </td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">
+                    <td className="py-2 text-right font-semibold tabular-nums">
                       {r.quantity > 0 ? `+${r.quantity}` : r.quantity}
                     </td>
                   </tr>
@@ -435,14 +422,14 @@ export const OverviewPage: React.FC<{
               {activityTab === 'etl_runs' &&
                 (overview?.recent_activity?.etl_runs || []).map((r: any) => (
                   <tr key={r.run_id}>
-                    <td className="py-2.5 pr-4 font-mono">#{r.run_id}</td>
-                    <td className="py-2.5 pr-4 font-medium">{r.mode}</td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2 pr-4 font-mono">#{r.run_id}</td>
+                    <td className="py-2 pr-4 font-medium">{r.mode}</td>
+                    <td className="py-2 pr-4">
                       <StatusBadge label={r.status} tone={r.status === 'SUCCESS' ? 'emerald' : 'rose'} />
                     </td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">{formatNumber(r.records_loaded)}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">{formatNumber(r.records_rejected)}</td>
-                    <td className="py-2.5 text-right tabular-nums">{r.duration_seconds.toFixed(2)}s</td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(r.records_loaded)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(r.records_rejected)}</td>
+                    <td className="py-2 text-right tabular-nums">{r.duration_seconds.toFixed(2)}s</td>
                   </tr>
                 ))}
             </tbody>
