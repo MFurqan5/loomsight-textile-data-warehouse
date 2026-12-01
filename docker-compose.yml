@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: loomsight_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-loomsight}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loomsight_pass}
+      POSTGRES_DB: loomsight_oltp
+    ports:
+      - "5432:5432"
+    volumes:
+      - loomsight_pgdata:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loomsight -d loomsight_oltp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: loomsight_backend
+    env_file:
+      - .env
+    environment:
+      OLTP_DATABASE_URL: postgresql+psycopg2://loomsight:loomsight_pass@postgres:5432/loomsight_oltp
+      DW_DATABASE_URL: postgresql+psycopg2://loomsight:loomsight_pass@postgres:5432/loomsight_dw
+      USE_SQLITE_FALLBACK: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  loomsight_pgdata:
